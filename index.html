@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Animasyonlu Mektup — cicegimm
+
+  </title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#e6eef8;
+      --paper:#fffef8;
+      --accent:#ec4899; /* pembe/magenta kalp rengi */
+      --accent-dark:#be185d;
+      --shadow: 0 12px 30px rgba(2,6,23,0.6);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#071023);display:grid;place-items:center;color:#e6eef8}
+
+    .scene{width:360px;max-width:92vw;min-height:420px;display:grid;place-items:center;position:relative}
+
+    /* Envelope */
+    .envelope{width:300px;height:190px;position:relative;cursor:pointer;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.9,.3,1);border-radius:12px}
+
+    /* Back of envelope */
+    .env-body{position:absolute;inset:0;background:linear-gradient(180deg,#fff8fb 0%, #ffeef8 100%);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;border:2px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center}
+    .env-body .pattern{position:absolute;inset:0;opacity:0.08;background-image:radial-gradient(circle at 20% 20%, var(--accent) 6%, transparent 7%), radial-gradient(circle at 70% 75%, var(--accent) 6%, transparent 7%);background-size:120px 120px}
+
+    /* Flap */
+    .env-flap{position:absolute;left:0;right:0;top:-1px;height:110px;background:linear-gradient(180deg,#ffdfe9,#ffd1ec);transform-origin:50% 100%;border-top-left-radius:12px;border-top-right-radius:12px;z-index:5;display:flex;align-items:end;justify-content:center;padding-bottom:26px;}
+    .env-flap::after{content:'';width:0;height:0;border-left:150px solid transparent;border-right:150px solid transparent;border-top:74px solid rgba(255,255,255,0.06);position:absolute;top:60px}
+
+    /* Seal + heart */
+    .seal{width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,var(--accent),var(--accent-dark));display:grid;place-items:center;color:white;font-weight:700;position:absolute;left:50%;transform:translateX(-50%);top:68px;box-shadow:0 8px 22px rgba(190,24,93,0.35);font-size:22px}
+    .seal .heart{font-size:20px;transform:translateY(-2px)}
+
+    /* Little floating hearts around */
+    .hearts{position:absolute;inset:0;pointer-events:none}
+    .heart{position:absolute;width:18px;height:18px;font-size:14px;display:grid;place-items:center;color:var(--accent);opacity:0.9}
+    .heart:nth-child(1){left:8%;top:10%;animation:float1 4.2s ease-in-out infinite}
+    .heart:nth-child(2){left:82%;top:18%;animation:float2 5.1s ease-in-out infinite}
+    .heart:nth-child(3){left:20%;top:78%;animation:float3 4.6s ease-in-out infinite}
+    @keyframes float1{0%{transform:translateY(0) scale(.9)}50%{transform:translateY(-10px) scale(1.05)}100%{transform:translateY(0) scale(.9)}}
+    @keyframes float2{0%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-14px) rotate(6deg)}100%{transform:translateY(0) rotate(-6deg)}}
+    @keyframes float3{0%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(.95)}100%{transform:translateY(0) scale(1)}}
+
+    /* Letter inside */
+    .letter{width:240px;height:320px;background:linear-gradient(180deg,var(--paper),#fff);position:absolute;left:50%;transform:translateX(-50%) translateY(60px);top:20px;border-radius:8px;padding:18px;box-shadow:0 18px 40px rgba(2,6,23,0.5);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;transition:transform .8s cubic-bezier(.2,.9,.3,1),opacity .3s;opacity:0}
+    .letter .lines{width:100%;flex:1;display:flex;flex-direction:column;gap:8px;opacity:0.9}
+    .line{height:8px;background:linear-gradient(90deg, rgba(0,0,0,0.04), rgba(0,0,0,0.02));border-radius:6px}
+
+    /* Note that appears (completely out) */
+    .note{width:220px;min-height:90px;background:linear-gradient(180deg,#fffef8,#fff);border:1px solid rgba(0,0,0,0.06);position:absolute;left:50%;transform:translateX(-50%) translateY(-40px) rotate(-3deg);top:10px;border-radius:10px;padding:16px;box-shadow:0 20px 46px rgba(2,6,23,0.5);opacity:0;pointer-events:none}
+    .note p{margin:0;font-size:20px;font-weight:700;color:#2b0b24;line-height:1.25;min-height:54px;text-align:center;font-family: Georgia, 'Times New Roman', serif;word-wrap:break-word;white-space:normal;text-shadow:0 1px 0 rgba(255,255,255,0.65)}
+    .note p::before{content:'❤  ';color:var(--accent);}
+
+    /* Open state */
+    .envelope.open .env-flap{transform:rotateX(180deg);transition:transform .9s cubic-bezier(.16,.9,.3,1)}
+    .envelope.open .letter{transform:translateX(-50%) translateY(-160px);opacity:1}
+    .envelope.open .note{opacity:1;transform:translateX(-50%) translateY(-120px) rotate(0deg) scale(1);transition:transform .7s cubic-bezier(.2,.9,.3,1) .2s,opacity .4s .2s}
+
+    /* hint */
+    .hint{position:absolute;bottom:-36px;left:50%;transform:translateX(-50%);color:rgba(230,238,248,0.95);font-size:14px;opacity:0.95}
+
+    /* Typing effect — keep but also allow wrap */
+    .typed{display:inline-block;white-space:normal;overflow:hidden;border-right:3px solid rgba(43,8,46,0.12);box-sizing:content-box}
+    @keyframes typing{from{width:0} to{width:100%}}
+    @keyframes blink{50%{border-color:transparent}} 
+    .envelope.open .typed{animation:typing 2.6s steps(22,end) 0.4s forwards, blink .8s steps(1,end) infinite}
+
+    /* Responsive tweaks */
+    @media (max-width:420px){
+      .envelope{width:260px;height:160px}
+      .letter{width:220px;height:300px}
+      .note{width:190px}
+      .note p{font-size:18px}
+    }
+
+    /* subtle bounce on load */
+    .scene{animation:sceneIn .7s cubic-bezier(.2,.9,.3,1)}
+    @keyframes sceneIn{0%{transform:translateY(14px) scale(.995);opacity:0}100%{transform:none;opacity:1}}
+
+    .envelope:focus{outline:2px dashed rgba(255,255,255,0.08);outline-offset:10px}
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="envelope" id="envelope" tabindex="0" role="button" aria-pressed="false" aria-label="Mektubu açmak için tıkla">
+      <div class="env-body">
+        <div class="pattern"></div>
+      </div>
+      <div class="env-flap"></div>
+      <div class="seal"><span class="heart">❤</span></div>
+
+      <div class="letter" id="letter" aria-hidden="true">
+        <div class="lines">
+          <div class="line" style="width:90%"></div>
+          <div class="line" style="width:80%"></div>
+          <div class="line" style="width:85%"></div>
+          <div class="line" style="width:70%"></div>
+          <div class="line" style="width:95%"></div>
+        </div>
+      </div>
+
+      <div class="note" id="note" aria-hidden="true">
+        <p><span class="typed" id="typedText">“Kalbimde sana ayırdığım yerin tarifi yok. Sadece şunu bil: Seni düşündüğüm her an yüzümde bir gülümseme, içimde güzel bir his oluyor❤️.”</span></p>
+      </div>
+
+      <div class="hearts" aria-hidden="true">
+        <div class="heart">❤</div>
+        <div class="heart">❤</div>
+        <div class="heart">❤</div>
+      </div>
+
+    </div>
+
+    <div class="hint">Mektuba tıkla — açılacak</div>
+  </div>
+
+  <script>
+    (function(){
+      const env = document.getElementById('envelope');
+      const letter = document.getElementById('letter');
+      const note = document.getElementById('note');
+      const typed = document.getElementById('typedText');
+      let opened=false;
+
+      function prepareTyping(){
+        const len = typed.textContent.length;
+        typed.style.width = Math.min(600, len * 12) + 'px';
+        typed.style.display = 'inline-block';
+      }
+      prepareTyping();
+
+      function openEnvelope(){
+        if(opened) return closeEnvelope();
+        opened=true;
+        env.classList.add('open');
+        env.setAttribute('aria-pressed','true');
+        letter.setAttribute('aria-hidden','false');
+        note.setAttribute('aria-hidden','false');
+        typed.style.animation = 'none';
+        void typed.offsetWidth;
+        typed.style.animation = '';
+      }
+
+      function closeEnvelope(){
+        opened=false;
+        env.classList.remove('open');
+        env.setAttribute('aria-pressed','false');
+        letter.setAttribute('aria-hidden','true');
+        note.setAttribute('aria-hidden','true');
+      }
+
+      env.addEventListener('click', openEnvelope);
+      env.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnvelope(); }
+        if(e.key === 'Escape') closeEnvelope();
+      });
+
+      document.addEventListener('click', (e)=>{
+        if(!env.contains(e.target) && opened){ closeEnvelope(); }
+      });
+
+      window.addEventListener('resize', ()=>{ prepareTyping(); });
+
+    })();
+  </script>
+</body>
+</html>
